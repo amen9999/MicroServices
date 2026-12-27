@@ -29,6 +29,10 @@ public class LoanService {
         return loans.findByMemberIdOrderById(memberId);
     }
 
+    public boolean isOnLoan(Long bookId) {
+        return loans.existsByBookId(bookId);
+    }
+
     public Loan borrow(Long memberId, Long bookId) {
         members.find(memberId);
         Book book = catalog.getBook(bookId);

@@ -41,10 +41,15 @@ wait_for() {
   exit 1
 }
 
-# Book 999 doesn't exist, so 404 means that member-service has reached book-service
+# Book 999999 doesn't exist, so 404 means that member-service has reached book-service
 wait_for_services() {
   wait_for 200 "$GATEWAY/books"
-  wait_for 404 "$GATEWAY/members/1/loans" -H 'Content-Type: application/json' -d '{"bookId": 999}'
+  wait_for 404 "$GATEWAY/members/1/loans" -H 'Content-Type: application/json' -d '{"bookId": 999999}'
+}
+
+# The book of this test is on loan, so 409 means that book-service has reached member-service
+wait_for_loan_check() {
+  wait_for 409 "$GATEWAY/books/$book" -X DELETE
 }
 
 echo "Security"
@@ -56,7 +61,7 @@ wait_for_services
 
 echo "Books and members"
 request GET /books 200
-request GET /books/999 404
+request GET /books/999999 404
 request POST /books 201 '{"title": "Dune", "author": "Frank Herbert"}'
 book=$(jq .id <<<"$BODY")
 request GET /members/1 200
@@ -65,17 +70,22 @@ echo "Loans: member-service calls book-service"
 request POST /members/1/loans 201 "{\"bookId\": $book}"
 loan=$(jq .id <<<"$BODY")
 request POST /members/2/loans 409 "{\"bookId\": $book}"
-request POST /members/1/loans 404 '{"bookId": 999}'
+request POST /members/1/loans 404 '{"bookId": 999999}'
+wait_for_loan_check
+request DELETE "/books/$book" 409
 request DELETE "/members/1/loans/$loan" 204
 
 echo "Outage of book-service"
 docker compose stop book-service
-request POST /members/1/loans 503 "{\"bookId\": 1}"
+request POST /members/1/loans 503 "{\"bookId\": $book}"
 request GET /members/1/loans 200
 docker compose start book-service
 wait_for_services
-request POST /members/1/loans 201 '{"bookId": 1}'
+request GET "/books/$book" 200 # Still in the database after the restart
+request POST /members/1/loans 201 "{\"bookId\": $book}"
 loan=$(jq .id <<<"$BODY")
+wait_for_loan_check
 request DELETE "/members/1/loans/$loan" 204
+request DELETE "/books/$book" 204
 
 echo "Everything works"

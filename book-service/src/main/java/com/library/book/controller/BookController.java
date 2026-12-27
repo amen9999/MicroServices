@@ -2,12 +2,10 @@ package com.library.book.controller;
 
 import com.library.book.dto.BookRequest;
 import com.library.book.entity.Book;
-import com.library.book.exception.BookNotFoundException;
-import com.library.book.repository.BookRepository;
+import com.library.book.service.BookService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,38 +23,35 @@ import java.util.List;
 @Tag(name = "Books")
 public class BookController {
 
-    private final BookRepository repository;
+    private final BookService service;
 
-    public BookController(BookRepository repository) {
-        this.repository = repository;
+    public BookController(BookService service) {
+        this.service = service;
     }
 
     @GetMapping
     @Operation(summary = "List all the books")
     public List<Book> getAllBooks() {
-        return repository.findAll(Sort.by("id"));
+        return service.findAll();
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get one book")
     public Book getBook(@PathVariable Long id) {
-        return repository.findById(id).orElseThrow(() -> new BookNotFoundException(id));
+        return service.find(id);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Add a book")
     public Book addBook(@Valid @RequestBody BookRequest request) {
-        return repository.save(new Book(request.title(), request.author()));
+        return service.add(request);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Delete a book")
+    @Operation(summary = "Delete a book that is not on loan (calls member-service to check it)")
     public void deleteBook(@PathVariable Long id) {
-        if (!repository.existsById(id)) {
-            throw new BookNotFoundException(id);
-        }
-        repository.deleteById(id);
+        service.delete(id);
     }
 }

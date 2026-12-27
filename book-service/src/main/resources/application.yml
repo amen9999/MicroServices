@@ -4,25 +4,35 @@ server:
 spring:
   application:
     name: book-service
+  # Flyway creates the tables at the first start, from db/migration
   datasource:
-    url: jdbc:h2:mem:bookdb
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/bookdb}
+    username: ${DB_USERNAME:book}
+    password: ${DB_PASSWORD}
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: create-drop
-    # data.sql runs after Hibernate has created the table
-    defer-datasource-initialization: true
-  sql:
-    init:
-      encoding: UTF-8
+      ddl-auto: validate
   mvc:
     problemdetails:
       enabled: true
+  cloud:
+    openfeign:
+      client:
+        config:
+          member-service:
+            connect-timeout: 1000
+            read-timeout: 2000
+    loadbalancer:
+      cache:
+        ttl: 5s
 
 eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    # Shorter than the default 30 s, so that new services are found faster
+    registry-fetch-interval-seconds: 5
   instance:
     prefer-ip-address: true
 

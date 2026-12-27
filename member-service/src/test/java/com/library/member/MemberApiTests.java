@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -26,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(properties = "eureka.client.enabled=false")
 @AutoConfigureMockMvc
+@Import(PostgresContainer.class)
 class MemberApiTests {
 
     static final FakeBookService bookService = new FakeBookService();
@@ -82,6 +84,15 @@ class MemberApiTests {
         assertThat(mvc.delete().uri("/members/2/loans/" + loanId)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(mvc.delete().uri("/members/1/loans/" + loanId)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(borrow(2, 5)).hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
+    void tellsBookServiceIfABookIsOnLoan() {
+        assertThat(mvc.get().uri("/internal/loans/books/5")).hasStatusOk()
+                .bodyJson().extractingPath("$.onLoan").isEqualTo(false);
+        borrow(1, 5);
+        assertThat(mvc.get().uri("/internal/loans/books/5")).hasStatusOk()
+                .bodyJson().extractingPath("$.onLoan").isEqualTo(true);
     }
 
     @Test

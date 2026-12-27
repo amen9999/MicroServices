@@ -4,17 +4,15 @@ server:
 spring:
   application:
     name: member-service
+  # Flyway creates the tables at the first start, from db/migration
   datasource:
-    url: jdbc:h2:mem:memberdb
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/memberdb}
+    username: ${DB_USERNAME:member}
+    password: ${DB_PASSWORD}
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: create-drop
-    # data.sql runs after Hibernate has created the tables
-    defer-datasource-initialization: true
-  sql:
-    init:
-      encoding: UTF-8
+      ddl-auto: validate
   mvc:
     problemdetails:
       enabled: true
