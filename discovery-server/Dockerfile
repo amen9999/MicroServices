@@ -1,11 +1,16 @@
-# Image de base contenant Java 17
-FROM eclipse-temurin:17-jdk-alpine
+FROM maven:3.9-eclipse-temurin-21-alpine AS build
+WORKDIR /build
+COPY pom.xml .
+COPY src src
+# The tests run in GitHub Actions, not in the image build
+RUN mvn -B -q -DskipTests package
 
-# Dossier de travail dans le conteneur
+FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
-
-# Copie le fichier JAR du dossier target vers le conteneur
-COPY target/*.jar app.jar
-
-# Lance l'application
-ENTRYPOINT ["java", "-jar", "app.jar"]
+RUN addgroup -S app && adduser -S app -G app
+COPY --from=build /build/target/app.jar app.jar
+USER app
+EXPOSE 8761
+HEALTHCHECK --interval=5s --timeout=3s --start-period=60s --retries=12 \
+  CMD wget -qO- http://127.0.0.1:8761/actuator/health || exit 1
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]
