@@ -85,6 +85,13 @@ class GatewayTests {
     }
 
     @Test
+    void internalPathsAreNotReachable() throws Exception {
+        String token = token(Instant.now().plusSeconds(600));
+
+        assertThat(get("/internal/loans/books/1", token).statusCode()).isEqualTo(404);
+    }
+
+    @Test
     void theDocumentationIsPublic() throws Exception {
         assertThat(get("/docs/book-service", null).body()).isEqualTo("book-service got /v3/api-docs");
         assertThat(get("/swagger-ui/index.html", null).statusCode()).isEqualTo(200);
