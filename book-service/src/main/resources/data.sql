@@ -1,0 +1,10 @@
+INSERT INTO book (title, author) VALUES ('Le Petit Prince', 'Antoine de Saint-Exupéry');
+INSERT INTO book (title, author) VALUES ('L''Étranger', 'Albert Camus');
+INSERT INTO book (title, author) VALUES ('1984', 'George Orwell');
+INSERT INTO book (title, author) VALUES ('Le Seigneur des Anneaux', 'J.R.R. Tolkien');
+INSERT INTO book (title, author) VALUES ('Harry Potter à l''école des sorciers', 'J.K. Rowling');
+INSERT INTO book (title, author) VALUES ('L''Alchimiste', 'Paulo Coelho');
+INSERT INTO book (title, author) VALUES ('Les Misérables', 'Victor Hugo');
+INSERT INTO book (title, author) VALUES ('Da Vinci Code', 'Dan Brown');
+INSERT INTO book (title, author) VALUES ('Crime et Châtiment', 'Fiodor Dostoïevski');
+INSERT INTO book (title, author) VALUES ('Guerre et Paix', 'Léon Tolstoï');

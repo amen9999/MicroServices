@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests of each service
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: ./mvnw -B verify
+
+  docker:
+    name: Full stack with Docker Compose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create the settings
+        run: |
+          {
+            echo "JWT_SECRET=$(openssl rand -hex 32)"
+            echo "APP_USERNAME=librarian"
+            echo "APP_PASSWORD=$(openssl rand -hex 12)"
+          } > .env
+      - run: docker compose up -d --build --wait --wait-timeout 180
+      - run: ./scripts/smoke-test.sh
+      - name: Show the logs after a failure
+        if: failure()
+        run: docker compose logs --tail 100

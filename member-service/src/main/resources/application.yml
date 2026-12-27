@@ -1,0 +1,73 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: member-service
+  datasource:
+    url: jdbc:h2:mem:memberdb
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+    # data.sql runs after Hibernate has created the tables
+    defer-datasource-initialization: true
+  sql:
+    init:
+      encoding: UTF-8
+  mvc:
+    problemdetails:
+      enabled: true
+  cloud:
+    openfeign:
+      client:
+        config:
+          book-service:
+            connect-timeout: 1000
+            read-timeout: 2000
+    loadbalancer:
+      cache:
+        ttl: 5s
+
+resilience4j:
+  retry:
+    instances:
+      book-service:
+        max-attempts: 3
+        wait-duration: 200ms
+        # A missing book is a normal answer, and an open circuit must fail at once
+        ignore-exceptions:
+          - feign.FeignException.NotFound
+          - io.github.resilience4j.circuitbreaker.CallNotPermittedException
+  circuitbreaker:
+    instances:
+      book-service:
+        # Only counts the calls of the last 10 seconds, so that an old outage can't open the circuit later
+        sliding-window-type: time_based
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        ignore-exceptions:
+          - feign.FeignException.NotFound
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    # Shorter than the default 30 s, so that new services are found faster
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true

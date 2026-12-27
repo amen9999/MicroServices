@@ -1,0 +1,21 @@
+server:
+  port: 8761
+
+spring:
+  application:
+    name: discovery-server
+
+eureka:
+  client:
+    # This is the registry itself: it has nothing to register with
+    register-with-eureka: false
+    fetch-registry: false
+  server:
+    # Shorter than the default 30 s, so that new services are found faster
+    response-cache-update-interval-ms: 5000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
